@@ -127,7 +127,6 @@ static int execute(void)
   int res = 2;
   if (nclogin_ctty_init())
   {
-    nclogin_ctty_root();
     nclogin_form_init();
     nclogin_utmp_init();
 
@@ -163,7 +162,7 @@ int main(int argc, char *argv[])
 {
   opterr = 0;
   int optchr;
-  static const char optstr[] = "+:t:L:n:e:i:T:f:c:u::P::pWmbBqrdwsSylakx";
+  static const char optstr[] = "+:t:L:n:e:i:T:f:c:u::P::pHWmbBqrdwsSylakx";
   while ((optchr = getopt(argc, argv, optstr)) != -1)
   {
     switch(optchr)
@@ -206,6 +205,9 @@ int main(int argc, char *argv[])
       break;
     case 'p':
       nclogin_config.securectty = true;
+      break;
+    case 'H':
+      nclogin_config.cttyhangup = true;
       break;
     case 'W':
       nclogin_config.wipescreen = true;

@@ -1,6 +1,6 @@
 /* user.c */
 /******************************************************************************/
-/* Copyright 2015 Sergei Zhirikov <sfzhi@yahoo.com>                           */
+/* Copyright 2015-2026 Sergei Zhirikov <sfzhi@yahoo.com>                      */
 /* This file is a part of "nclogin" (http://github.com/sfzhi/nclogin).        */
 /* It is available under GPLv3 (http://www.gnu.org/licenses/gpl-3.0.txt).     */
 /*============================================================================*/
@@ -116,20 +116,7 @@ bool nclogin_user_exec(login_info_t *info)
       pid_t pid = fork();
       if (pid == 0)
       {
-        if (nclogin_config.newsession)
-        {
-          if (setsid() < 0)
-            failure("Failed to create new session: %m\n");
-          else if (!nclogin_ctty_grab())
-            failure("Failed to acquire controlling tty: %m\n");
-        }
-        else
-        {
-          if (setpgid(0, 0) < 0)
-            failure("Failed to create new process group: %m\n");
-          else if (!nclogin_ctty_pgrp())
-            failure("Failed to activate user process group: %m\n");
-        }
+        nclogin_ctty_swap(true);
         if (nclogin_config.killorphan)
         {
           if (prctl(PR_SET_PDEATHSIG, (long)SIGTERM, 0L, 0L, 0L) < 0)
@@ -161,18 +148,8 @@ bool nclogin_user_exec(login_info_t *info)
           else
             warning("Child process terminated, status=%d\n", status);
 
-          if (nclogin_config.newsession)
-          {
-            if (!nclogin_ctty_grab())
-              failure("Failed to re-acquire controlling tty: %m\n");
-          }
-          else
-          {
-            if (!nclogin_ctty_pgrp())
-              failure("Failed to activate main process group: %m\n");
-          }
-          nclogin_ctty_back();
           nclogin_utmp_user(NULL, 0, pid);
+          return nclogin_ctty_swap(false);
         }
         else
           failure("Failed to fork a child process: %m\n");

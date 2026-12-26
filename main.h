@@ -34,6 +34,7 @@ typedef struct {
   int   extraargc;
   bool changectty;
   bool securectty;
+  bool cttyhangup;
   bool wipescreen;
   bool monochrome;
   bool background;
