@@ -39,6 +39,7 @@ typedef struct {
   bool monochrome;
   bool background;
   bool checkboard;
+  bool mouseinput;
   bool enablequit;
   bool restricted;
   bool enabledump;

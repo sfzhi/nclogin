@@ -162,7 +162,7 @@ int main(int argc, char *argv[])
 {
   opterr = 0;
   int optchr;
-  static const char optstr[] = "+:t:L:n:e:i:T:f:c:u::P::pHWmbBqrdwsSylakx";
+  static const char optstr[] = "+:t:L:n:e:i:T:f:c:u::P::pHWmbBMqrdwsSylakx";
   while ((optchr = getopt(argc, argv, optstr)) != -1)
   {
     switch(optchr)
@@ -220,6 +220,9 @@ int main(int argc, char *argv[])
       break;
     case 'B':
       nclogin_config.checkboard = true;
+      break;
+    case 'M':
+      nclogin_config.mouseinput = true;
       break;
     case 'q':
       nclogin_config.enablequit = true;

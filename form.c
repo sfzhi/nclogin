@@ -277,6 +277,28 @@ show:
         loop = false;
       }
       break;
+    case KEY_MOUSE:
+      if (nclogin_config.mouseinput)
+      {
+        MEVENT event;
+        if ((getmouse(&event) == OK) &&
+            (event.bstate & (BUTTON1_CLICKED|BUTTON1_DOUBLE_CLICKED)))
+        {
+          if (wenclose(win, event.y, event.x))
+          {
+            if (event.bstate & (query? (BUTTON1_DOUBLE_CLICKED):
+                  (BUTTON1_CLICKED|BUTTON1_DOUBLE_CLICKED)))
+            {
+              if (query)
+                result = mres_CONFIRM;
+              loop = false;
+            }
+          }
+          else if (event.bstate & BUTTON1_CLICKED)
+            loop = false;
+        }
+      }
+      break;
     case KEY_RESIZE:
       delwin(win);
       if (resize_form(data))
@@ -367,6 +389,34 @@ static void field_leave(FORM *form)
   data->changed = false;
 }
 /*----------------------------------------------------------------------------*/
+static bool field_click(FORM *form, FIELD *field, int row, int col)
+{
+  int rows, cols, frow, fcol, nrow, nbuf;
+  if ((field_info(field, &rows, &cols, &frow, &fcol, &nrow, &nbuf) == E_OK) &&
+      (row >= frow) && (row < frow + rows) &&
+      (col >= fcol) && (col < fcol + cols))
+  {
+    if (field_opts(field) & O_ACTIVE)
+    {
+      switch (field_index(field))
+      {
+      case fi_LI:
+      case fi_PI:
+        set_current_field(form, field);
+        break;
+      case fi_SB:
+      case fi_RB:
+        if (set_current_field(form, field) == E_OK)
+          ungetch(KEY_ENTER);
+        break;
+      default:;
+      }
+    }
+    return true;
+  }
+  return false;
+}
+/*----------------------------------------------------------------------------*/
 static size_t field_value(FIELD *field, char *out, size_t max)
 {
   size_t len = 0;
@@ -448,6 +498,30 @@ static int input_loop(dialog_data_t *data, login_info_t *info)
     case ERR:
       if (input_error())
         result = fres_FAILURE;
+      break;
+    case KEY_MOUSE:
+      if (nclogin_config.mouseinput)
+      {
+        MEVENT event;
+        if ((getmouse(&event) == OK) && (event.bstate & BUTTON1_CLICKED))
+        {
+          WINDOW *sub = form_sub(data->form);
+          if (wenclose(sub, event.y, event.x) &&
+              wmouse_trafo(sub, &event.y, &event.x, FALSE))
+          {
+            FIELD **fields = form_fields(data->form);
+            if (!nclogin_config.fixedlogin &&
+                field_click(data->form, fields[fi_LI], event.y, event.x))
+              break;
+            if (field_click(data->form, fields[fi_PI], event.y, event.x))
+              break;
+            if (!nclogin_config.restricted && (
+                  field_click(data->form, fields[fi_SB], event.y, event.x) ||
+                  field_click(data->form, fields[fi_RB], event.y, event.x)))
+              break;
+          }
+        }
+      }
       break;
     case '\x0C': // ^L
       erase();
@@ -609,6 +683,13 @@ int nclogin_form_main(login_info_t *info)
   {
     failure("Terminal is too small for the login form\n");
     return fres_FAILURE;
+  }
+
+  if (nclogin_config.mouseinput &&
+      (mousemask(BUTTON1_CLICKED|BUTTON1_DOUBLE_CLICKED, NULL) == 0))
+  {
+    infomsg("Unable to initialize mouse input support\n");
+    nclogin_config.mouseinput = false;
   }
 
   dialog_data_t data = {
