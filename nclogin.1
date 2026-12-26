@@ -4,7 +4,7 @@
 .\" This file is a part of "nclogin" (http://github.com/sfzhi/nclogin).        "
 .\" It is available under GPLv3 (http://www.gnu.org/licenses/gpl-3.0.txt).     "
 .\"============================================================================"
-.TH NCLOGIN "1" "April 2026" "nclogin-1.3" "System Utilities"
+.TH NCLOGIN "1" "December 2026" "nclogin-1.4" "System Utilities"
 .de OX
 \fB\\$1\fP \fI\\$2\fP
 ..
@@ -173,6 +173,16 @@ When \*[nclogin] starts, the owenrship of the controlling terminal
 will be set to the root user and the root group (uid = 0, gid = 0).
 The permissions will be set to \fB0600\fP (read/write access by the owner).
 .TP
+.B \-H
+Invoke \fBvhangup\fP(2) and reopen the controlling terminal
+before activating the login form and prompting for user credentials.
+If \fB\-p\fP is also specified, hangup and reopen is performed
+after the terminal device permissions are initialized (or restored).
+Unless the \fB\-c\fP is also specified, \*[nclogin] will attempt
+to determine which of the standard I/O streams referred
+to the controlling terminal upon startup and reoopen only those,
+leaving the rest untouched.
+.TP
 .OZ \-P PERM
 Adjust ownership and permissions of the controlling terminal upon login.
 The terminal will be owned by the logged-in user and their primary group
@@ -286,7 +296,7 @@ the options that are therefore not applicable (\c
 Any \fIPARAMETERS\fP, if present, are passed as arguments to the login shell.
 This is typically useful only when running a custom executable
 (with the \fB\-e\fP option),
-because otherwise it may accidentally run the login shell
+because otherwise the login shell may accidentally run
 with invalid or undesired parameters,
 as different users may have different default shells
 that give the same parameters different meaning.
@@ -354,13 +364,22 @@ telling \*[nclogin] directly which virtual console to run on:
 .RE
 .EE
 .PP
+\(bu\ The same while also ensuring that no other (unprivileged) process
+can eavesdrop on the terminal input containing user login credentials:
+.PP
+.EX
+.RS
+/usr/sbin/nclogin \-c tty\fIN\fP \-t linux \-L en_US.UTF\-8 \-Wu \-P \-pH
+.RE
+.EE
+.PP
 \(bu\ The same, but also make the user's terminal writable by the "\fBtty\fP"
 group and expect the user "\fIuser\fP" to most likely be the one to log in:
 .PP
 .EX
 .RS
 /usr/sbin/nclogin \-c tty\fIN\fP \-t linux \-L en_US.UTF\-8 \-Wu \
-\-Ptty \-i \fIuser\fP
+\-Ptty \-pH \-i \fIuser\fP
 .RE
 .EE
 .PP
@@ -471,6 +490,18 @@ The "Shutdown" and "Reboot" actions are implemented by executing
 "/sbin/poweroff" or "/sbin/reboot" respectively.
 The commands are hard-coded and cannot be changed at runtime.
 .PP
+In order to prevent unprivileged processes that may (still) have access
+to the terminal where \*[nclogin] is running from eavesdropping
+on the user input and being able to capture the entered password,
+access to the terminal should be restricted while the login form is active.
+That can be achieved by combining the \fB\-p\fP and \fB\-H\fP options.
+Both must be specified to ensure secure terminal access,
+unless access restriction has been taken care of by other means
+before starting \*[nclogin].
+In the latter case the \fB\-w\fP option should not be used,
+because it would allow user processes to keep running in the background
+and retain access to the terminal after returning control to \*[nclogin].
+.PP
 When using the \fB\-e\fP option in combination with \fB\-S\fP
 and a shell script as the custom executable, the script will often want
 to use \fBsu\fP(1) to switch to the logged-in user in the end.
@@ -490,7 +521,7 @@ is to make sure SIGHUP is ignored by \fBsu\fP.
 That can be achieved, for example, by using \fBnohup\fP(1).
 Of course, the command executed by \fBsu\fP
 will still run without a controlling terminal.
-Some versions of \fBsu\fP that exhibit this problem
+Some versions of \fBsu\fP that exhibit this behavior
 have an alternative command line option \fB\-\-session\-command\fP,
 which acts similarly to \fB\-c\fP,
 but without creating a new session.
@@ -529,8 +560,9 @@ GPLv3 <http://www.gnu.org/licenses/gpl-3.0.html>.
 .BR vlock (1),
 .BR execve (2),
 .BR prctl (2),
-.BR setlocale (3),
 .BR setsid (2),
+.BR vhangup (2),
+.BR setlocale (3),
 .BR shadow (3),
 .BR inittab (5),
 .BR agetty (8),
