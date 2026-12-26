@@ -152,6 +152,19 @@ instead of solid black.
 This option is applicable only in combination with \fB\-b\fP
 and is ignored otherwise.
 .TP
+.B \-M
+Enable support for mouse input, if provided by the terminal.
+Only single and double clicks of the default (left) mouse button
+are recognized.
+A single click on one of the form controls can be used
+to focus the input field or to activate the action button.
+When the action confirmation prompt is shown,
+a double click inside the prompt window confirms the action
+and a single click outside cancels it.
+When the authentication error message is shown,
+A single click anywhere or a double click inside the message window
+closes it.
+.TP
 .B \-q
 Enable quitting \*[nclogin] by pressing Esc.
 This is meant primarily for debugging purposes,
@@ -545,6 +558,10 @@ pressing Esc will be equivalent to successful authentication,
 which completely defeats the purpose of screen locking.
 However, this can sometimes be useful for debugging,
 that is why this combination is not disallowed.
+.PP
+Mouse support works only with mouse input reported by the terminal.
+It does not work with GPM or other similar tools
+that use a separate communication channel for mouse events.
 .SH COPYRIGHT
 Copyright \(co 2015-2026 Sergei Zhirikov <sfzhi@yahoo.com>
 .SH LICENSE
