@@ -182,7 +182,7 @@ static void draw_main_frame(dialog_data_t *data)
 /*============================================================================*/
 static bool input_error(void)
 {
-  bool result = (errno != 0) && (errno != EINTR);
+  bool result = (errno != EINTR);
   if (result)
     failure("Error while processing form input events: %m\n");
   return result;
